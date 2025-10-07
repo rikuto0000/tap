@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>タスク詳細</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <!-- Marked.js for Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .card-form {
+      max-width: 1400px;
+      margin: 40px auto;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+      padding: 48px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    h4 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h4::before {
+      content: '📝';
+      font-size: 32px;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      padding: 12px 16px;
+      transition: all 0.3s ease;
+      font-size: 15px;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .btn {
+      border-radius: 12px;
+      padding: 12px 28px;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    /* 閉じるボタン */
+    .close-button {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.3);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 1000;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .close-button:hover {
+      transform: scale(1.08);
+      box-shadow: 0 12px 32px rgba(239, 68, 68, 0.4);
+    }
+
+    /* マークダウンエディタスタイル */
+    .markdown-editor {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .editor-pane, .preview-pane {
+      flex: 1;
+    }
+    .editor-pane textarea {
+      font-family: 'Courier New', monospace;
+      height: 400px;
+    }
+    .preview-pane {
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      background: #f8f9fa;
+      height: 400px;
+      overflow-y: auto;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    .preview-content {
+      line-height: 1.6;
+    }
+    .preview-content img {
+      max-width: 100%;
+      height: auto;
+    }
+    .preview-content pre {
+      background: #e9ecef;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    .preview-content code {
+      background: #e9ecef;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    /* ファイル添付エリア */
+    .attachments-section {
+      margin-top: 32px;
+      padding-top: 32px;
+      border-top: 2px solid var(--border-color);
+    }
+
+    .attachments-section h5 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+    .attachment-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    .attachment-item a {
+      text-decoration: none;
+      color: #0d6efd;
+      font-weight: 500;
+    }
+    .upload-area {
+      border: 3px dashed var(--border-color);
+      border-radius: 16px;
+      padding: 32px;
+      text-align: center;
+      margin-bottom: 20px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: rgba(99, 102, 241, 0.03);
+    }
+    .upload-area:hover {
+      border-color: var(--primary-color);
+      background: rgba(99, 102, 241, 0.08);
+      transform: translateY(-2px);
+    }
+    .upload-area.dragover {
+      border-color: var(--primary-color);
+      background: rgba(99, 102, 241, 0.15);
+      transform: scale(1.02);
+    }
+  </style>
+</head>
+<body>
+  <button class="close-button" onclick="window.close()">✕ 閉じる</button>
+
+  <div class="card-form">
+    <h4 class="mb-4">タスク詳細</h4>
+    <form id="editForm">
+      <input type="hidden" id="task-id" value="{{ task[0] }}">
+
+      <div class="mb-3">
+        <label class="form-label">タイトル</label>
+        <input type="text" class="form-control" id="title" value="{{ task[1] }}">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">詳細（Markdown形式）</label>
+        <div class="markdown-editor">
+          <div class="editor-pane">
+            <textarea class="form-control" id="detail" rows="5">{{ task[2] }}</textarea>
+          </div>
+          <div class="preview-pane">
+            <div class="preview-content" id="preview"></div>
+          </div>
+        </div>
+        <small class="text-muted">
+          左側で編集、右側でプレビュー。Markdown記法が使えます。<br>
+          <strong>画像貼り付け:</strong> クリップボードの画像を Ctrl+V で貼り付けできます。
+        </small>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">期限</label>
+        <input type="date" class="form-control" id="deadline" value="{{ task[3] }}">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">優先度</label>
+        <input type="number" min="1" max="5" class="form-control" id="priority" value="{{ task[4] }}">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">進捗率 (%)</label>
+        <input type="range" class="form-range" id="progress" min="0" max="100" step="5" value="{{ task[6] or 0 }}" oninput="document.getElementById('progressValue').textContent = this.value + '%'">
+        <div class="text-center mt-2">
+          <span id="progressValue" class="badge bg-primary fs-6">{{ task[6] or 0 }}%</span>
+        </div>
+      </div>
+
+      <div class="form-check form-switch mb-4">
+        <input class="form-check-input" type="checkbox" id="is_today" {% if task[5] %}checked{% endif %}>
+        <label class="form-check-label" for="is_today">今日対応にする</label>
+      </div>
+
+      <div class="d-flex justify-content-between">
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+
+    <!-- ファイル添付セクション -->
+    <div class="attachments-section">
+      <h5>📎 添付ファイル</h5>
+
+      <!-- アップロードエリア -->
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" style="display: none;" multiple>
+        <p class="mb-2"><strong>ファイルをドラッグ＆ドロップ</strong></p>
+        <p class="text-muted mb-0">または <a href="#" onclick="document.getElementById('fileInput').click(); return false;">ファイルを選択</a></p>
+        <small class="text-muted">対応形式: 画像(PNG, JPG, GIF), PDF, Office文書, ZIP（最大16MB）</small>
+      </div>
+
+      <!-- 添付ファイル一覧 -->
+      <div id="attachmentsList">
+        {% if attachments %}
+          {% for att in attachments %}
+            <div class="attachment-item" data-id="{{ att[0] }}">
+              <div>
+                {% if att[3] in ['png', 'jpg', 'jpeg', 'gif'] %}
+                  🖼️
+                {% elif att[3] == 'pdf' %}
+                  📄
+                {% elif att[3] in ['doc', 'docx'] %}
+                  📝
+                {% elif att[3] in ['xls', 'xlsx'] %}
+                  📊
+                {% elif att[3] == 'zip' %}
+                  📦
+                {% else %}
+                  📎
+                {% endif %}
+                <a href="/uploads/{{ att[2].split('/')[-1] }}" target="_blank">{{ att[1] }}</a>
+                <small class="text-muted ms-2">{{ att[4][:16] }}</small>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteAttachment({{ att[0] }})">削除</button>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted">添付ファイルはありません</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const taskId = document.getElementById('task-id').value;
+
+    // マークダウンプレビュー
+    function updatePreview() {
+      const markdown = document.getElementById('detail').value;
+      const preview = document.getElementById('preview');
+      preview.innerHTML = marked.parse(markdown);
+    }
+
+    document.getElementById('detail').addEventListener('input', updatePreview);
+    // 初期プレビュー
+    updatePreview();
+
+    // クリップボードから画像貼り付け
+    const detailTextarea = document.getElementById('detail');
+    detailTextarea.addEventListener('paste', async (e) => {
+      const items = e.clipboardData.items;
+
+      for (let item of items) {
+        if (item.type.indexOf('image') !== -1) {
+          e.preventDefault();
+
+          const blob = item.getAsFile();
+          const formData = new FormData();
+          formData.append('file', blob, 'pasted_image_' + Date.now() + '.png');
+
+          // アップロード中の表示
+          const cursorPos = detailTextarea.selectionStart;
+          const textBefore = detailTextarea.value.substring(0, cursorPos);
+          const textAfter = detailTextarea.value.substring(cursorPos);
+          detailTextarea.value = textBefore + '\n![アップロード中...]()\n' + textAfter;
+
+          try {
+            const response = await fetch(`/task/${taskId}/upload`, {
+              method: 'POST',
+              body: formData
+            });
+            const data = await response.json();
+
+            if (data.success) {
+              // アップロード成功：マークダウン形式で画像を挿入
+              const filename = data.filepath || data.filename;
+              const imageUrl = `/uploads/${filename}`;
+              const imageMarkdown = `![${data.filename}](${imageUrl})`;
+
+              // 「アップロード中...」を実際の画像URLに置き換え
+              detailTextarea.value = detailTextarea.value.replace(
+                '![アップロード中...]()',
+                imageMarkdown
+              );
+
+              updatePreview();
+            } else {
+              alert('画像のアップロードに失敗しました: ' + (data.error || '不明なエラー'));
+              // エラー時は「アップロード中...」を削除
+              detailTextarea.value = detailTextarea.value.replace('![アップロード中...]()\n', '');
+            }
+          } catch (error) {
+            alert('画像のアップロードに失敗しました');
+            detailTextarea.value = detailTextarea.value.replace('![アップロード中...]()\n', '');
+          }
+        }
+      }
+    });
+
+    // タスク更新
+    document.getElementById('editForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const data = {
+        task_id: taskId,
+        title: document.getElementById('title').value,
+        detail: document.getElementById('detail').value,
+        deadline: document.getElementById('deadline').value,
+        priority: document.getElementById('priority').value,
+        is_today: document.getElementById('is_today').checked ? 1 : 0,
+        progress: document.getElementById('progress').value,
+      };
+
+      fetch('/task-update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      }).then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            // 親ウィンドウをリロード
+            if (window.opener) {
+              window.opener.location.reload();
+            }
+            // このウィンドウを閉じる
+            window.close();
+          }
+        });
+    });
+
+    // ファイルアップロード
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+
+    // ドラッグ＆ドロップ
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      uploadFiles(files);
+    });
+
+    // ファイル選択
+    fileInput.addEventListener('change', (e) => {
+      uploadFiles(e.target.files);
+    });
+
+    // ファイルアップロード処理
+    function uploadFiles(files) {
+      for (let file of files) {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        fetch(`/task/${taskId}/upload`, {
+          method: 'POST',
+          body: formData
+        }).then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              location.reload();
+            } else {
+              alert('アップロードに失敗しました: ' + (data.error || '不明なエラー'));
+            }
+          });
+      }
+    }
+
+    // 添付ファイル削除
+    function deleteAttachment(attachmentId) {
+      if (!confirm('この添付ファイルを削除しますか？')) return;
+
+      fetch(`/task/attachment/${attachmentId}/delete`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+      }).then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            location.reload();
+          } else {
+            alert('削除に失敗しました');
+          }
+        });
+    }
+  </script>
+</body>
+</html>

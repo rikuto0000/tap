@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>チーム管理 - TAP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .container { display: flex; }
+    .main { flex-grow: 1; padding: 30px; }
+    form input, form select, form textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button { padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 6px; }
+    body {
+      font-family: "Helvetica Neue", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #e4f0fb;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    th, td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #ccc;
+    }
+
+    th {
+      background: #f0f0f0;
+    }
+
+    td input[type="checkbox"] {
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">TAP - チーム管理</div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/home">ホーム</a>
+      <a href="/personal-tasks">個人タスク</a>
+      <a href="/team-tasks">チームタスク</a>
+      <a href="/milestones">マイルストーン</a>
+      {% if session['is_leader'] %}
+      <a href="/team-admin">チーム管理</a>
+      {% endif %}
+      <a href="/account-settings">アカウント設定</a>
+    </aside>
+
+    <div class="main">
+      <div class="section">
+        <h3>📢 チーム連絡事項</h3>
+        <form method="POST" action="/team-admin/update-notice">
+          <textarea name="notice" rows="3" placeholder="チーム全体への連絡">{{ notice }}</textarea>
+          <button type="submit">更新</button>
+        </form>
+      </div>
+
+      <div class="section">
+        <h3>📂 大分類タスク管理</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>大分類</th>
+              <th>目的</th>
+              <th style="width: 150px; text-align: center;">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+              <tr>
+                <td>{{ cat[1] }}</td>
+                <td>{{ cat[2] }}</td>
+                <td style="text-align: center;">
+                  <button class="btn-edit" onclick="editCategory({{ cat[0] }}, '{{ cat[1] }}', '{{ cat[2] }}')">編集</button>
+                  <button class="btn-delete" onclick="deleteCategory({{ cat[0] }}, '{{ cat[1] }}')">削除</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <form method="POST" action="/team-admin/add-category" style="margin-top: 20px;">
+          <input type="text" name="category_name" placeholder="大分類名" required>
+          <input type="text" name="category_purpose" placeholder="目的" required>
+          <button type="submit">＋ 追加</button>
+        </form>
+      </div>
+
+      <!-- 編集モーダル -->
+      <div id="editModal" class="modal">
+        <div class="modal-content">
+          <span class="modal-close" onclick="closeEditModal()">&times;</span>
+          <h3>カテゴリ編集</h3>
+          <form method="POST" action="/team-admin/edit-category">
+            <input type="hidden" name="category_id" id="edit_category_id">
+            <div class="form-group">
+              <label>大分類名</label>
+              <input type="text" name="category_name" id="edit_category_name" required>
+            </div>
+            <div class="form-group">
+              <label>目的</label>
+              <input type="text" name="category_purpose" id="edit_category_purpose" required>
+            </div>
+            <button type="submit" class="btn-primary">更新</button>
+            <button type="button" class="btn-secondary" onclick="closeEditModal()">キャンセル</button>
+          </form>
+        </div>
+      </div>
+
+      <style>
+        .btn-edit, .btn-delete {
+          padding: 6px 12px;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+          font-weight: 500;
+          margin: 0 4px;
+          transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+          background: #3b82f6;
+          color: white;
+        }
+
+        .btn-edit:hover {
+          background: #2563eb;
+        }
+
+        .btn-delete {
+          background: #ef4444;
+          color: white;
+        }
+
+        .btn-delete:hover {
+          background: #dc2626;
+        }
+
+        /* モーダル */
+        .modal {
+          display: none;
+          position: fixed;
+          z-index: 1000;
+          left: 0;
+          top: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content {
+          background: white;
+          margin: 10% auto;
+          padding: 32px;
+          border-radius: 12px;
+          width: 90%;
+          max-width: 500px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+          position: relative;
+        }
+
+        .modal-close {
+          position: absolute;
+          right: 20px;
+          top: 20px;
+          font-size: 28px;
+          font-weight: bold;
+          color: #999;
+          cursor: pointer;
+        }
+
+        .modal-close:hover {
+          color: #333;
+        }
+
+        .form-group {
+          margin-bottom: 20px;
+        }
+
+        .form-group label {
+          display: block;
+          margin-bottom: 8px;
+          font-weight: 500;
+          color: var(--text-primary);
+        }
+
+        .form-group input {
+          width: 100%;
+          padding: 10px 12px;
+          border: 1px solid var(--border-color);
+          border-radius: 8px;
+          font-size: 14px;
+        }
+
+        .btn-primary, .btn-secondary {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          margin-right: 10px;
+          transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+          background: var(--primary-color);
+          color: white;
+        }
+
+        .btn-primary:hover {
+          background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+          background: #6b7280;
+          color: white;
+        }
+
+        .btn-secondary:hover {
+          background: #4b5563;
+        }
+      </style>
+
+      <script>
+        function editCategory(id, name, purpose) {
+          document.getElementById('edit_category_id').value = id;
+          document.getElementById('edit_category_name').value = name;
+          document.getElementById('edit_category_purpose').value = purpose;
+          document.getElementById('editModal').style.display = 'block';
+        }
+
+        function closeEditModal() {
+          document.getElementById('editModal').style.display = 'none';
+        }
+
+        function deleteCategory(id, name) {
+          if (confirm('「' + name + '」を削除してもよろしいですか？\n\nこのカテゴリに紐づくタスクも全て削除されます。')) {
+            fetch('/team-admin/delete-category', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ category_id: id })
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (data.success) {
+                location.reload();
+              } else {
+                alert('削除に失敗しました: ' + (data.error || '不明なエラー'));
+              }
+            })
+            .catch(err => {
+              alert('削除に失敗しました');
+            });
+          }
+        }
+
+        // モーダル外クリックで閉じる
+        window.onclick = function(event) {
+          const modal = document.getElementById('editModal');
+          if (event.target === modal) {
+            closeEditModal();
+          }
+        }
+      </script>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>マイルストーン - TAP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .main {
+      flex-grow: 1;
+      padding: 0 20px;
+    }
+
+    h2 {
+      margin-bottom: 32px;
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2::before {
+      content: '📊';
+      font-size: 36px;
+    }
+
+    /* ガントチャート */
+    .gantt-container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+      overflow-x: auto;
+      margin-bottom: 48px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .gantt-header {
+      display: flex;
+      margin-bottom: 8px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 8px;
+    }
+
+    .gantt-label-col {
+      width: 300px;
+      min-width: 300px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .gantt-timeline {
+      flex-grow: 1;
+      display: flex;
+      position: relative;
+      min-width: 800px;
+    }
+
+    .gantt-month {
+      flex: 1;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-right: 1px solid var(--border-color);
+      padding: 4px;
+    }
+
+    .gantt-row {
+      display: flex;
+      margin-bottom: 12px;
+      align-items: center;
+      min-height: 50px;
+    }
+
+    .category-separator {
+      background: rgba(99, 102, 241, 0.1);
+      border-left: 4px solid var(--primary-color);
+      padding: 12px 20px;
+      margin: 24px 0 16px 0;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .gantt-row-label {
+      width: 300px;
+      min-width: 300px;
+      padding-right: 16px;
+      cursor: pointer;
+    }
+
+    .gantt-row-label:hover {
+      color: var(--primary-color);
+    }
+
+    .milestone-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .milestone-dates {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .gantt-row-bars {
+      flex-grow: 1;
+      position: relative;
+      height: 40px;
+      min-width: 800px;
+    }
+
+    .gantt-bar {
+      position: absolute;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .gantt-bar:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    .progress-indicator {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: rgba(255,255,255,0.3);
+      border-radius: 6px 0 0 6px;
+      pointer-events: none;
+    }
+
+    /* フォーム */
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      padding: 32px;
+      border-radius: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+      margin-top: 48px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .card h5 {
+      margin-top: 0;
+      margin-bottom: 24px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h5::before {
+      content: '✨';
+      font-size: 24px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .form-control, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: white;
+    }
+
+    .form-control:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .col {
+      flex: 1;
+    }
+
+    .btn-success {
+      background: var(--primary-color);
+      padding: 10px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-success:hover {
+      background: var(--primary-dark);
+    }
+
+    /* 編集モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+      background: white;
+      margin: 5% auto;
+      padding: 32px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 20px;
+      top: 20px;
+      font-size: 28px;
+      font-weight: bold;
+      color: #999;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      color: #333;
+    }
+
+    .btn-primary, .btn-danger {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      margin-right: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+
+    .today-line {
+      position: absolute;
+      top: -20px;
+      bottom: 0;
+      width: 3px;
+      background: #ef4444;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .today-marker {
+      position: absolute;
+      top: -24px;
+      left: -32px;
+      background: #ef4444;
+      color: white;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+    }
+
+    .member-list h5 {
+      color: var(--text-primary);
+      font-size: 14px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .member-list button {
+      width: 100%;
+      text-align: left;
+      margin-bottom: 6px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+      backdrop-filter: blur(10px);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .member-list button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .member-list button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    .member-list button:hover::before {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">TAP - マイルストーン</div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/home">ホーム</a>
+      <a href="/personal-tasks">個人タスク</a>
+      <a href="/team-tasks">チームタスク</a>
+      <a href="/milestones">マイルストーン</a>
+      {% if session['is_leader'] %}
+      <a href="/team-admin">チーム管理</a>
+      {% endif %}
+      <a href="/account-settings">アカウント設定</a>
+      <hr>
+      <div class="member-list">
+        <h5>メンバーフィルタ</h5>
+        <form method="get" action="/milestones">
+          <button type="submit" name="filter_uid" value="">全員表示</button>
+          {% for member in team_members %}
+            <button type="submit" name="filter_uid" value="{{ member[0] }}">{{ member[1] }}</button>
+          {% endfor %}
+        </form>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 style="margin: 0;">マイルストーン（線表）
+          {% if current_filter %}
+            <span style="font-size: 20px; font-weight: 500; opacity: 0.8;">
+              - {{ current_filter }} のタスク
+            </span>
+          {% endif %}
+        </h2>
+        <div>
+          <label style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.95); padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); transition: all 0.3s ease;">
+            <input type="checkbox" id="hideCompleted" style="width: 20px; height: 20px; cursor: pointer;">
+            <span style="color: var(--text-primary); font-weight: 600; font-size: 15px;">完了済みを非表示</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="gantt-container">
+        <div class="gantt-header">
+          <div class="gantt-label-col">タイトル</div>
+          <div class="gantt-timeline" id="timeline-header"></div>
+        </div>
+        <div id="gantt-rows" style="position: relative;"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const tasks = {{ tasks | tojson }};
+
+    // メンバーごとの色を生成（HSLで自動生成）
+    const memberColors = {};
+
+    // ユニークなメンバーリストを取得
+    const uniqueMembers = [...new Set(tasks.map(t => t[6]))]; // owner_name
+
+    // メンバー数に応じて色相を均等に分割
+    uniqueMembers.forEach((member, index) => {
+      const hue = (index * 360 / uniqueMembers.length) % 360;
+      const saturation = 65 + (index % 3) * 10; // 65-85%の範囲で変化
+      const lightness = 50 + (index % 2) * 5;   // 50-55%の範囲で変化
+      memberColors[member] = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+    });
+
+    // 日付範囲を計算
+    function calculateDateRange() {
+      if (tasks.length === 0) {
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), 1);
+        const end = new Date(today.getFullYear(), today.getMonth() + 6, 0);
+        return { start, end };
+      }
+
+      let minDate = new Date(tasks[0][3]); // created_at (start_date)
+      let maxDate = new Date();
+
+      tasks.forEach(t => {
+        const start = new Date(t[3]); // created_at
+        const end = t[4] ? new Date(t[4]) : new Date(); // deadline or today
+        if (start < minDate) minDate = start;
+        if (end > maxDate) maxDate = end;
+      });
+
+      // 前後1ヶ月の余裕を追加
+      minDate.setMonth(minDate.getMonth() - 1);
+      maxDate.setMonth(maxDate.getMonth() + 1);
+
+      return { start: minDate, end: maxDate };
+    }
+
+    // 月の配列を生成
+    function generateMonths(start, end) {
+      const months = [];
+      const current = new Date(start.getFullYear(), start.getMonth(), 1);
+
+      while (current <= end) {
+        months.push({
+          year: current.getFullYear(),
+          month: current.getMonth() + 1,
+          date: new Date(current)
+        });
+        current.setMonth(current.getMonth() + 1);
+      }
+
+      return months;
+    }
+
+    // タイムラインヘッダーを描画
+    function renderTimelineHeader() {
+      const { start, end } = calculateDateRange();
+      const months = generateMonths(start, end);
+      const header = document.getElementById('timeline-header');
+      header.innerHTML = '';
+
+      months.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'gantt-month';
+        div.textContent = `${m.year}/${m.month}`;
+        header.appendChild(div);
+      });
+
+      return { start, end, months };
+    }
+
+    // 日付から位置を計算（%）
+    function dateToPosition(date, rangeStart, rangeEnd) {
+      const total = rangeEnd - rangeStart;
+      const current = new Date(date) - rangeStart;
+      return (current / total) * 100;
+    }
+
+    // ガントバーを描画
+    function renderGanttRows() {
+      const { start, end } = calculateDateRange();
+      const container = document.getElementById('gantt-rows');
+      container.innerHTML = '';
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const hideCompleted = document.getElementById('hideCompleted').checked;
+
+      let currentCategory = null;
+
+      // タスクデータ構造: [id, title, detail, created_at, deadline, progress, owner_name, category_name]
+      tasks.forEach(t => {
+        const [id, title, detail, createdAt, deadline, progress, ownerName, categoryName] = t;
+
+        // 完了済み非表示の場合、進捗100%をスキップ
+        if (hideCompleted && progress === 100) {
+          return;
+        }
+
+        // カテゴリが変わったら区切りを追加
+        if (categoryName !== currentCategory) {
+          currentCategory = categoryName;
+          const separator = document.createElement('div');
+          separator.className = 'category-separator';
+          separator.textContent = `📁 ${categoryName}`;
+          container.appendChild(separator);
+        }
+
+        const startDate = createdAt; // 作成日を開始日として使用
+        const endDate = deadline || new Date().toISOString().split('T')[0]; // 期限がない場合は今日
+
+        // 行
+        const row = document.createElement('div');
+        row.className = 'gantt-row';
+
+        // ラベル
+        const label = document.createElement('div');
+        label.className = 'gantt-row-label';
+        label.onclick = () => window.open(`/task/${id}/readonly`, '_blank', 'width=' + screen.width + ',height=' + screen.height);
+        label.innerHTML = `
+          <div class="milestone-title">${title}</div>
+          <div class="milestone-dates">${ownerName} | ${progress || 0}%</div>
+        `;
+
+        // バーコンテナ
+        const barsContainer = document.createElement('div');
+        barsContainer.className = 'gantt-row-bars';
+
+        // バー
+        const bar = document.createElement('div');
+        bar.className = 'gantt-bar';
+
+        // メンバーごとの色を適用
+        const barColor = memberColors[ownerName] || '#94a3b8';
+        bar.style.backgroundColor = barColor;
+
+        const leftPos = dateToPosition(startDate, start, end);
+        const rightPos = dateToPosition(endDate, start, end);
+        const width = rightPos - leftPos;
+
+        bar.style.left = `${leftPos}%`;
+        bar.style.width = `${width > 0 ? width : 0.5}%`; // 最低幅を確保
+        bar.textContent = `${progress || 0}%`;
+        bar.onclick = () => window.open(`/task/${id}/readonly`, '_blank', 'width=' + screen.width + ',height=' + screen.height);
+
+        // 進捗インジケーター
+        const progressIndicator = document.createElement('div');
+        progressIndicator.className = 'progress-indicator';
+        progressIndicator.style.width = `${progress || 0}%`;
+        bar.appendChild(progressIndicator);
+
+        barsContainer.appendChild(bar);
+
+        row.appendChild(label);
+        row.appendChild(barsContainer);
+        container.appendChild(row);
+      });
+
+      // 今日の線を全体に追加（すべてのタスクの後に）
+      if (today >= start && today <= end) {
+        const todayLine = document.createElement('div');
+        todayLine.className = 'today-line';
+        todayLine.style.left = `${300 + (dateToPosition(today, start, end) / 100 * (container.offsetWidth - 300))}px`;
+
+        const todayMarker = document.createElement('div');
+        todayMarker.className = 'today-marker';
+        todayMarker.textContent = '今日';
+        todayLine.appendChild(todayMarker);
+
+        container.appendChild(todayLine);
+      }
+    }
+
+    // 完了済み非表示の切り替え
+    document.getElementById('hideCompleted').addEventListener('change', function() {
+      renderGanttRows();
+    });
+
+    // 初期化
+    renderTimelineHeader();
+    renderGanttRows();
+  </script>
+</body>
+</html>

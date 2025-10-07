@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>アカウント設定 - TAP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .container { display: flex; }
+    .main { flex-grow: 1; padding: 30px; }
+    body {
+      font-family: "Helvetica Neue", sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #e4f0fb;
+    }
+    .settings-box {
+      background: white;
+      padding: 30px;
+      max-width: 600px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+    .btn {
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .btn:hover {
+      background: #0056b3;
+    }
+    .info-text {
+      color: #666;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">TAP - アカウント設定</div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/home">ホーム</a>
+      <a href="/personal-tasks">個人タスク</a>
+      <a href="/team-tasks">チームタスク</a>
+      <a href="/milestones">マイルストーン</a>
+      {% if session['is_leader'] %}
+      <a href="/team-admin">チーム管理</a>
+      {% endif %}
+      <a href="/account-settings">アカウント設定</a>
+    </aside>
+
+    <div class="main">
+      <h2>アカウント設定</h2>
+
+      {% if success %}<p style="color:green;">{{ success }}</p>{% endif %}
+      {% if error %}<p style="color:red;">{{ error }}</p>{% endif %}
+
+      <div class="settings-box">
+        <h3>ログインID変更</h3>
+        <p class="info-text">ログイン時に使用するIDを変更できます（GIDまたはメールアドレス）</p>
+        <form method="POST" action="/account-settings/update-login-id">
+          <div class="form-group">
+            <label>現在のログインID</label>
+            <input type="text" value="{{ current_login_id }}" disabled>
+          </div>
+          <div class="form-group">
+            <label>新しいログインID</label>
+            <input type="text" name="new_login_id" placeholder="新しいGIDまたはメールアドレス" required>
+          </div>
+          <div class="form-group">
+            <label>パスワード（確認用）</label>
+            <input type="password" name="password" placeholder="現在のパスワードを入力" required>
+          </div>
+          <button type="submit" class="btn">変更する</button>
+        </form>
+      </div>
+
+      <div class="settings-box">
+        <h3>アカウント情報</h3>
+        <div class="form-group">
+          <label>表示名</label>
+          <input type="text" value="{{ uid }}" disabled>
+        </div>
+        <div class="form-group">
+          <label>所属チーム</label>
+          <input type="text" value="{{ team_name }}" disabled>
+        </div>
+        <div class="form-group">
+          <label>権限</label>
+          <input type="text" value="{% if is_leader %}リーダー{% else %}メンバー{% endif %}" disabled>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

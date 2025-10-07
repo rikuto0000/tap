@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>個人タスク - TAP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .main {
+      flex-grow: 1;
+      padding: 0 20px;
+    }
+
+    h2 {
+      margin-bottom: 32px;
+      font-size: 32px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h2::before {
+      content: '👤';
+      font-size: 36px;
+    }
+
+    .category-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 20px;
+      padding: 16px 24px;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      display: inline-block;
+    }
+
+    .d-flex {
+      display: flex;
+    }
+
+    .flex-wrap {
+      flex-wrap: wrap;
+    }
+
+    .gap-3 {
+      gap: 16px;
+    }
+
+    .task-card {
+      width: 340px;
+      min-height: 180px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 24px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+
+    .task-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 5px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-light) 100%);
+    }
+
+    .task-card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+      border-color: rgba(99, 102, 241, 0.4);
+    }
+
+    /* 進捗率による色分け（白→青グラデーション） */
+    /* 0-24%: 白系（未着手〜低進捗） */
+    .task-card.progress-low {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border-left-color: #94a3b8;
+    }
+
+    .task-card.progress-low:hover {
+      border-left-color: #64748b;
+    }
+
+    /* 25-49%: 薄い青系（低進捗） */
+    .task-card.progress-low-mid {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border-left-color: #60a5fa;
+    }
+
+    .task-card.progress-low-mid:hover {
+      border-left-color: #3b82f6;
+    }
+
+    /* 50-74%: 中程度の青系（中進捗） */
+    .task-card.progress-mid {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      border-left-color: #3b82f6;
+    }
+
+    .task-card.progress-mid:hover {
+      border-left-color: #2563eb;
+    }
+
+    /* 75-99%: 濃い青系（高進捗） */
+    .task-card.progress-high {
+      background: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%);
+      border-left-color: #2563eb;
+    }
+
+    .task-card.progress-high:hover {
+      border-left-color: #1d4ed8;
+    }
+
+    /* 100%: 緑系（完了） */
+    .task-card.progress-complete {
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+      border-left-color: #10b981;
+    }
+
+    .task-card.progress-complete:hover {
+      border-left-color: #059669;
+    }
+
+    /* 期限切れ（JavaScriptで上書き用） */
+    .task-card.overdue {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%) !important;
+      border-left-color: #ef4444 !important;
+    }
+
+    .task-card.overdue:hover {
+      border-left-color: #dc2626 !important;
+    }
+
+    /* 本日対応タスク（追加の枠線） */
+    .task-card.today {
+      border: 2px solid #fbbf24;
+      box-shadow: 0 0 0 2px #fef3c7, 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    /* 期限バッジ */
+    .deadline-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    .deadline-badge.overdue {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .deadline-badge.soon {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .deadline-badge.today-deadline {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .task-card-content {
+      flex-grow: 1;
+    }
+
+    .task-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .task-meta {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+
+    .task-meta strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .delete-button {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      z-index: 2;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .delete-button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+    }
+
+    /* 新規タスク追加フォーム */
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(20px);
+      padding: 32px;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+      margin-top: 48px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .card h5 {
+      margin-top: 0;
+      margin-bottom: 24px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card h5::before {
+      content: '✨';
+      font-size: 24px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    .form-control, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: white;
+    }
+
+    .form-control:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .col-md-2, .col-md-3, .col-md-4 {
+      flex: 1;
+    }
+
+    .btn-success {
+      background: var(--primary-color);
+      padding: 10px 24px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 500;
+    }
+
+    .btn-success:hover {
+      background: var(--primary-dark);
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    /* 進捗バー */
+    .progress-container {
+      margin-top: 8px;
+      background: #e5e7eb;
+      border-radius: 8px;
+      height: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      border-radius: 8px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="header">TAP - 個人タスク</div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a href="/home">ホーム</a>
+      <a href="/personal-tasks">個人タスク</a>
+      <a href="/team-tasks">チームタスク</a>
+      <a href="/milestones">マイルストーン</a>
+      {% if session['is_leader'] %}
+      <a href="/team-admin">チーム管理</a>
+      {% endif %}
+      <a href="/account-settings">アカウント設定</a>
+    </aside>
+
+    <div class="main">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2 style="margin: 0;">{{ uid }} さんのタスク一覧</h2>
+        <div>
+          <label style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.95); padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); transition: all 0.3s ease;">
+            <input type="checkbox" id="hideCompleted" style="width: 20px; height: 20px; cursor: pointer;">
+            <span style="color: var(--text-primary); font-weight: 600; font-size: 15px;">完了済みを非表示</span>
+          </label>
+        </div>
+      </div>
+            {% for category_name, tasks in grouped_tasks.items() %}
+              <div style="margin-bottom: 2rem;">
+                <h4 class="category-title">{{ category_name }}</h4>
+                <div class="d-flex flex-wrap gap-3">
+                  {% for task in tasks %}
+                    {% set deadline = task[4] %}
+                    {% set priority = task[5] %}
+                    {% set is_today = task[6] %}
+                    {% set progress = task[7] or 0 %}
+
+                    {# 進捗率で色分けクラスを判定 #}
+                    {% set card_class = 'progress-low' %}
+                    {% if progress == 100 %}
+                      {% set card_class = 'progress-complete' %}
+                    {% elif progress >= 75 %}
+                      {% set card_class = 'progress-high' %}
+                    {% elif progress >= 50 %}
+                      {% set card_class = 'progress-mid' %}
+                    {% elif progress >= 25 %}
+                      {% set card_class = 'progress-low-mid' %}
+                    {% endif %}
+
+                    {% if is_today %}
+                      {% set card_class = card_class + ' today' %}
+                    {% endif %}
+
+                    <div class="task-card {{ card_class }}"
+                         data-deadline="{{ deadline or '' }}"
+                         data-progress="{{ progress }}"
+                         data-is-today="{{ is_today }}"
+                         data-completed="{{ 'true' if progress == 100 else 'false' }}"
+                         onclick="window.open('/task/{{ task[0] }}/edit', '_blank', 'width=' + screen.width + ',height=' + screen.height)">
+                      <div class="task-card-content">
+                        <div class="task-title">{{ task[2] }}</div>
+                        <div class="task-meta">
+                          <strong>締切:</strong> {{ task[4] or '未設定' }} <span class="deadline-info"></span><br>
+                          <strong>優先度:</strong> {{ task[5] }}<br>
+                          <strong>今日対応:</strong>
+                          <input type="checkbox"
+                                class="form-check-input is-today-toggle"
+                                data-task-id="{{ task[0] }}"
+                                {% if task[6] %}checked{% endif %}
+                                onclick="event.stopPropagation()">
+                        </div>
+                        <div class="progress-container">
+                          <div class="progress-bar" style="width: {{ progress }}%"></div>
+                        </div>
+                        <div class="progress-text">進捗: {{ progress }}%</div>
+                      </div>
+                      <button class="delete-button" onclick="deleteTask(event, {{ task[0] }})">削除</button>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+              <div class="card mb-4 p-3">
+                <h5>新規タスク追加</h5>
+                <form method="POST" action="/personal-tasks">
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                      <label class="form-label">カテゴリ</label>
+                      <select class="form-select" name="category_id" required>
+                        {% for category in categories %}
+                          <option value="{{ category[0] }}">{{ category[1] }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label">タイトル</label>
+                      <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label">期限</label>
+                      <input type="date" class="form-control" name="deadline">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label">優先度</label>
+                      <input type="number" class="form-control" name="priority" value="1" min="1" max="5">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label">進捗率 (%)</label>
+                      <input type="number" class="form-control" name="progress" value="0" min="0" max="100" step="5">
+                    </div>
+                  </div>
+                  <div class="mt-3">
+                    <label class="form-label">詳細</label>
+                    <textarea class="form-control" name="detail" rows="2"></textarea>
+                  </div>
+                  <button class="btn btn-success mt-3" type="submit">登録</button>
+                </form>
+              </div>   
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // 完了済み非表示の切り替え
+      document.getElementById('hideCompleted').addEventListener('change', function() {
+        const hideCompleted = this.checked;
+        document.querySelectorAll('.task-card').forEach(card => {
+          if (hideCompleted && card.dataset.completed === 'true') {
+            card.style.display = 'none';
+          } else {
+            card.style.display = 'flex';
+          }
+        });
+      });
+
+      // 期限状態の色分けを適用
+      document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.task-card').forEach(card => {
+          const deadline = card.dataset.deadline;
+          const progress = parseInt(card.dataset.progress) || 0;
+
+          // 期限がある場合のみ処理
+          if (deadline && deadline !== '') {
+            const deadlineDate = new Date(deadline);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            deadlineDate.setHours(0, 0, 0, 0);
+
+            const diffTime = deadlineDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            const deadlineInfo = card.querySelector('.deadline-info');
+
+            if (diffDays < 0) {
+              // 期限切れ - ただし進捗率100%の場合は赤背景にしない
+              if (progress !== 100) {
+                card.classList.add('overdue');
+              }
+              if (deadlineInfo) {
+                deadlineInfo.innerHTML = '<span class="deadline-badge overdue">期限切れ</span>';
+              }
+            } else if (diffDays === 0) {
+              // 本日期限
+              if (deadlineInfo) {
+                deadlineInfo.innerHTML = '<span class="deadline-badge today-deadline">本日期限</span>';
+              }
+            } else if (diffDays <= 3) {
+              // 3日以内
+              if (deadlineInfo) {
+                deadlineInfo.innerHTML = '<span class="deadline-badge soon">あと' + diffDays + '日</span>';
+              }
+            } else {
+              // 通常
+              if (deadlineInfo) {
+                deadlineInfo.innerHTML = '<span style="color: var(--text-secondary);">あと' + diffDays + '日</span>';
+              }
+            }
+          }
+        });
+
+        // 今日対応チェックボックスのイベント
+        document.querySelectorAll('.is-today-toggle').forEach(cb => {
+          cb.addEventListener('change', function () {
+            const taskId = this.dataset.taskId;
+            const isToday = this.checked ? 1 : 0;
+
+            fetch('/update-is-today', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ task_id: taskId, is_today: isToday })
+            })
+            .then(res => res.json())
+            .then(data => {
+              if (!data.success) {
+                alert('更新に失敗しました');
+                this.checked = !this.checked;
+              }
+            });
+          });
+        });
+      });
+    </script>
+    <script>
+      function deleteTask(event, taskId) {
+        event.preventDefault();       // フォーム送信止める
+        event.stopPropagation();      // カードクリックも止める
+        if (confirm("このタスクを削除しますか？")) {
+          fetch('/task-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ task_id: taskId })
+          })
+          .then(res => res.json())
+          .then(data => {
+            if (data.success) {
+              location.reload();
+            } else {
+              alert("削除に失敗しました");
+            }
+          });
+        }
+      }
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ユーザー登録 - TAP</title>
+  <style>
+    :root {
+      --primary-color: #4f46e5;
+      --primary-dark: #4338ca;
+      --background: #f8fafc;
+      --card-bg: #ffffff;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .register-container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .form-box {
+      background: var(--card-bg);
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-bottom: 8px;
+    }
+
+    .logo p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-size: 14px;
+    }
+
+    input[type="email"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      background: white;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .radio-group {
+      margin: 20px 0;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 8px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .radio-option:last-child {
+      margin-bottom: 0;
+    }
+
+    .radio-option input {
+      margin-right: 10px;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .radio-option label {
+      cursor: pointer;
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      margin: 16px 0;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      margin-right: 10px;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-top: 8px;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .error-message {
+      background: #fef2f2;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      border-left: 4px solid #dc2626;
+    }
+
+    .login-link {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .login-link a {
+      color: var(--primary-color);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    .login-link a:hover {
+      color: var(--primary-dark);
+      text-decoration: underline;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="register-container">
+    <div class="form-box">
+      <div class="logo">
+        <h1>TAP</h1>
+        <p>アカウント新規登録</p>
+      </div>
+
+      {% if error %}
+      <div class="error-message">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST">
+        <div class="form-group">
+          <label>ログインID</label>
+          <input type="text" name="login_id" placeholder="GID または メールアドレス" required autofocus>
+        </div>
+
+        <div class="form-group">
+          <label>表示名</label>
+          <input type="text" name="uid" placeholder="表示名を入力" required>
+        </div>
+
+        <div class="form-group">
+          <label>パスワード</label>
+          <input type="text" name="password" placeholder="パスワードを入力" required>
+        </div>
+
+        <div class="radio-group">
+          <div class="radio-option">
+            <input type="radio" name="team_choice" value="new" id="radio_new" checked>
+            <label for="radio_new">新しいチームを作成</label>
+          </div>
+          <div class="radio-option">
+            <input type="radio" name="team_choice" value="existing" id="radio_existing">
+            <label for="radio_existing">既存のチームに参加</label>
+          </div>
+        </div>
+
+        <div id="new_team_box" class="form-group">
+          <label>新しいチーム名</label>
+          <input type="text" name="new_team_name" placeholder="チーム名を入力">
+        </div>
+
+        <div id="select_team_box" class="form-group hidden">
+          <label>参加するチーム</label>
+          <select name="existing_team_id">
+            {% for team in teams %}
+              <option value="{{ team[0] }}">{{ team[1] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" name="is_leader"> リーダー権限で登録
+        </label>
+
+        <button type="submit">登録する</button>
+      </form>
+
+      <div class="login-link">
+        すでにアカウントをお持ちの方は<br>
+        <a href="{{ url_for('login') }}">ログインはこちら</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const radioNew = document.getElementById("radio_new");
+    const radioExisting = document.getElementById("radio_existing");
+    const newTeamBox = document.getElementById("new_team_box");
+    const selectTeamBox = document.getElementById("select_team_box");
+
+    function updateVisibility() {
+      if (radioNew.checked) {
+        newTeamBox.classList.remove("hidden");
+        selectTeamBox.classList.add("hidden");
+      } else {
+        newTeamBox.classList.add("hidden");
+        selectTeamBox.classList.remove("hidden");
+      }
+    }
+
+    radioNew.addEventListener("change", updateVisibility);
+    radioExisting.addEventListener("change", updateVisibility);
+    window.addEventListener("DOMContentLoaded", updateVisibility);
+  </script>
+</body>
+</html>
